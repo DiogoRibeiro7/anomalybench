@@ -1,0 +1,98 @@
+name: Paired Gaussian Research Artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      repetitions:
+        description: Independent Monte Carlo repetitions per grid scenario
+        required: true
+        default: "3"
+        type: string
+      segment_length:
+        description: Observations per Gaussian segment
+        required: true
+        default: "40"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python and Poetry
+        uses: DiogoRibeiro7/git-actions-collection/.github/actions/setup-poetry@v1
+        with:
+          python-version: "3.12"
+          install-deps: "false"
+      - name: Install AnomalyBench and pinned ChangePointLab
+        run: |
+          poetry install --no-interaction
+          poetry run pip install git+https://github.com/DiogoRibeiro7/ChangePointLab.git@30e7e79fe59fad5759b47bc8fa748e6064063934
+      - name: Validate experiment bounds
+        env:
+          REPETITIONS: ${{ inputs.repetitions }}
+          SEGMENT_LENGTH: ${{ inputs.segment_length }}
+        run: |
+          python - <<'PY'
+          import os
+          values = {"repetitions": (1, 100), "segment_length": (10, 1000)}
+          for key, (low, high) in values.items():
+              raw = os.environ[key.upper()]
+              if not raw.isascii() or not raw.isdecimal():
+                  raise SystemExit(f"{key} must be a positive decimal integer")
+              value = int(raw)
+              if not low <= value <= high:
+                  raise SystemExit(f"{key} must be between {low} and {high}")
+          PY
+      - name: Run paired Gaussian sensitivity sweep
+        env:
+          REPETITIONS: ${{ inputs.repetitions }}
+          SEGMENT_LENGTH: ${{ inputs.segment_length }}
+        run: |
+          mkdir -p artifacts
+          poetry run python scripts/paired_gaussian_sensitivity_grid.py \
+            --repetitions "$REPETITIONS" --segment-length "$SEGMENT_LENGTH" \
+            --seed 42 --output-prefix artifacts/paired-sweep
+      - name: Render measured report and figures
+        run: |
+          poetry run python scripts/render_paired_gaussian_report.py \
+            artifacts/paired-sweep.csv --output-dir artifacts/report
+      - name: Record provenance
+        env:
+          CHANGEPOINTLAB_COMMIT: 30e7e79fe59fad5759b47bc8fa748e6064063934
+        run: |
+          poetry run python - <<'PY'
+          import json
+          import os
+          import platform
+          import subprocess
+          from pathlib import Path
+          import numpy
+          import sklearn
+          import matplotlib
+          data = {
+              "anomalybench_commit": os.environ["GITHUB_SHA"],
+              "changepointlab_commit": os.environ["CHANGEPOINTLAB_COMMIT"],
+              "python": platform.python_version(),
+              "numpy": numpy.__version__,
+              "scikit_learn": sklearn.__version__,
+              "matplotlib": matplotlib.__version__,
+              "run_id": os.environ["GITHUB_RUN_ID"],
+          }
+          Path("artifacts/provenance.json").write_text(
+              json.dumps(data, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          PY
+      - name: Upload experiment artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: paired-gaussian-sensitivity-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 30
