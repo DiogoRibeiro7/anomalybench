@@ -161,7 +161,10 @@ def render_plots(rows: list[Row], output_dir: Path) -> tuple[Path, Path]:
             groups[(shift, scale)].append(row)
         figure, axis = plt.subplots(figsize=(8, 5))
         for (shift, scale), group in sorted(groups.items()):
-            ordered = sorted(group, key=lambda x: _coordinate(x, "contamination_probability"))
+            ordered = sorted(
+                group,
+                key=lambda row: _coordinate(row, "contamination_probability"),
+            )
             measurable = [row for row in ordered if row[f"{metric}_mean"] is not None]
             if not measurable:
                 continue
