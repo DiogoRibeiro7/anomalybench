@@ -25,7 +25,7 @@ def _write_summary(path: Path, *, repeated: bool = False) -> None:
         "outlier_recall_mean",
         "outlier_recall_mc_se",
     ]
-    rows = [
+    rows: list[list[float | str]] = [
         [1.0, 0.01, 4.0, -0.1, 0.02, 0.7, 0.03],
         [1.0, 0.05, 4.0, -0.3, 0.04, "", ""],
     ]
