@@ -55,3 +55,44 @@ or establish which method is generally superior. Interpret any patterns as
 simulation-specific sensitivity evidence. For publication-quality comparisons,
 extend to multiple seeds, noise structures, detector settings, and held-out
 datasets, and report paired scenario contrasts with appropriate intervals.
+
+
+## Measured-result reports and CI artifacts
+
+The research workflow `Paired Gaussian Research Artifacts` is manual
+(`workflow_dispatch`), not part of the standard PR test pipeline.
+After merging the workflow into `main`, open **Actions → Paired Gaussian
+Research Artifacts → Run workflow** and specify the desired number of
+replicates and samples per segment.
+
+The default automated run uses **3 repetitions** and **40 samples per
+segment** across the 18 default scenario combinations. This is a
+cost-limited smoke-scale experiment, **not sufficient for final scientific
+claims**. For research figures, select more repetitions after inspecting
+the computational cost. The workflow caps repetitions at 100 and segment
+length at 1000, and has a 45-minute job timeout.
+
+The uploaded artifact includes:
+
+- `paired-sweep.json`: all parameters and replicate-level measurements
+- `paired-sweep.csv`: scenario-level means and standard errors
+- `report/report.md`: a generated numerical summary with undefined values as NA
+- `report/changepoint_f1_delta.svg`: contamination effect on PELT boundary F1
+- `report/outlier_recall.svg`: recall of selected injected impulses
+- `provenance.json`: exact commits, package versions and GitHub run identifier
+
+To generate plots from an existing sweep without re-running simulation:
+
+```bash
+poetry run python scripts/render_paired_gaussian_report.py paired-sweep.csv --output-dir paired-report
+```
+
+The report is descriptive. Monte Carlo standard errors are not confidence
+intervals. Lines share random streams across scenarios, so comparisons
+between lines must not be interpreted as statistically independent. Empty
+cells are not zero-valued measurements.
+
+Artifacts are attached to a GitHub Actions run and retained for 30 days.
+No results are committed into `main` automatically. This avoids
+confusing an unreviewed exploratory simulation with a validated research
+result.
