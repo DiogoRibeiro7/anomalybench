@@ -12,7 +12,7 @@ optional research dependency and is imported only when the study runs.
 
 ```bash
 poetry install
-poetry run pip install changepoint-lab
+poetry run pip install git+https://github.com/DiogoRibeiro7/ChangePointLab.git@30e7e79fe59fad5759b47bc8fa748e6064063934
 poetry run python scripts/paired_outlier_changepoint_study.py --repetitions 20 --seed 42 --output paired-study.json
 ```
 
