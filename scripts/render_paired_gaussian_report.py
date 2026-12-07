@@ -14,7 +14,15 @@ import csv
 from collections import defaultdict
 from pathlib import Path
 
-type Row = dict[str, float | int | None]
+type Row = dict[str, float | None]
+
+def _coordinate(row: Row, key: str) -> float:
+    """Read an already-validated scenario coordinate as a finite float."""
+    value = row.get(key)
+    if value is None:
+        raise ValueError(f"missing scenario coordinate {key}")
+    return float(value)
+
 
 REQUIRED = (
     "mean_shift",
@@ -62,9 +70,9 @@ def load_summary_rows(path: Path) -> list[Row]:
         raise ValueError("paired-sweep CSV cannot be empty")
     coordinates = [
         (
-            record["mean_shift"],
-            record["contamination_probability"],
-            record["outlier_standard_deviation"],
+            _coordinate(record, "mean_shift"),
+            _coordinate(record, "contamination_probability"),
+            _coordinate(record, "outlier_standard_deviation"),
         )
         for record in records
     ]
@@ -74,9 +82,9 @@ def load_summary_rows(path: Path) -> list[Row]:
         for key in (
             "mean_shift", "contamination_probability", "outlier_standard_deviation"
         ):
-            if row[key] is None or row[key] <= 0:
+            if _coordinate(row, key) <= 0:
                 raise ValueError(f"{key} must be positive")
-        if row["contamination_probability"] >= 1:
+        if _coordinate(row, "contamination_probability") >= 1:
             raise ValueError("contamination_probability must be below 1")
     return records
 
@@ -95,15 +103,15 @@ def render_markdown(rows: list[Row]) -> str:
         "|---:|---:|---:|---:|---:|",
     ]
 
-    def display(value: float | int | None) -> str:
+    def display(value: float | None) -> str:
         return "NA" if value is None else f"{value:.3f}"
 
     for row in sorted(
         rows,
         key=lambda r: (
-            r["mean_shift"],
-            r["contamination_probability"],
-            r["outlier_standard_deviation"],
+            _coordinate(r, "mean_shift"),
+            _coordinate(r, "contamination_probability"),
+            _coordinate(r, "outlier_standard_deviation"),
         ),
     ):
         f1 = (
@@ -148,22 +156,29 @@ def render_plots(rows: list[Row], output_dir: Path) -> tuple[Path, Path]:
     for metric, ylabel in plots:
         groups: dict[tuple[float, float], list[Row]] = defaultdict(list)
         for row in rows:
-            shift = float(row["mean_shift"])
-            scale = float(row["outlier_standard_deviation"])
+            shift = _coordinate(row, "mean_shift")
+            scale = _coordinate(row, "outlier_standard_deviation")
             groups[(shift, scale)].append(row)
         figure, axis = plt.subplots(figsize=(8, 5))
         for (shift, scale), group in sorted(groups.items()):
-            ordered = sorted(group, key=lambda x: float(x["contamination_probability"]))
+            ordered = sorted(group, key=lambda x: _coordinate(x, "contamination_probability"))
             measurable = [row for row in ordered if row[f"{metric}_mean"] is not None]
             if not measurable:
                 continue
-            x = [float(row["contamination_probability"]) for row in measurable]
-            y = [float(row[f"{metric}_mean"]) for row in measurable]
+            x = [
+                _coordinate(row, "contamination_probability")
+                for row in measurable
+            ]
+            y = [
+                float(row[f"{metric}_mean"])
+                for row in measurable
+                if row[f"{metric}_mean"] is not None
+            ]
             # Unestimated SEs are not rendered as zero-width error bars.
             errors = [row[f"{metric}_mc_se"] for row in measurable]
             if all(error is not None for error in errors):
                 axis.errorbar(
-                    x, y, yerr=[float(error) for error in errors],
+                    x, y, yerr=[float(error) for error in errors if error is not None],
                     marker="o", capsize=3, label=f"shift={shift:g}, scale={scale:g}",
                 )
             else:
