@@ -13,9 +13,8 @@ import argparse
 import csv
 from collections import defaultdict
 from pathlib import Path
-from typing import TypeAlias
 
-Row: TypeAlias = dict[str, float | int | None]
+type Row = dict[str, float | int | None]
 
 REQUIRED = (
     "mean_shift",
