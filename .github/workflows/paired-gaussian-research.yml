@@ -1,6 +1,12 @@
 name: Paired Gaussian Research Artifacts
 
+# A workflow-only push triggers one bounded smoke run after this PR merges.
+# Ordinary source changes and PRs do not trigger this research job.
 on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/paired-gaussian-research.yml
   workflow_dispatch:
     inputs:
       repetitions:
@@ -35,8 +41,8 @@ jobs:
           poetry run pip install git+https://github.com/DiogoRibeiro7/ChangePointLab.git@30e7e79fe59fad5759b47bc8fa748e6064063934
       - name: Validate experiment bounds
         env:
-          REPETITIONS: ${{ inputs.repetitions }}
-          SEGMENT_LENGTH: ${{ inputs.segment_length }}
+          REPETITIONS: ${{ inputs.repetitions || '3' }}
+          SEGMENT_LENGTH: ${{ inputs.segment_length || '40' }}
         run: |
           python - <<'PY'
           import os
@@ -51,8 +57,8 @@ jobs:
           PY
       - name: Run paired Gaussian sensitivity sweep
         env:
-          REPETITIONS: ${{ inputs.repetitions }}
-          SEGMENT_LENGTH: ${{ inputs.segment_length }}
+          REPETITIONS: ${{ inputs.repetitions || '3' }}
+          SEGMENT_LENGTH: ${{ inputs.segment_length || '40' }}
         run: |
           mkdir -p artifacts
           poetry run python scripts/paired_gaussian_sensitivity_grid.py \
@@ -70,7 +76,6 @@ jobs:
           import json
           import os
           import platform
-          import subprocess
           from pathlib import Path
           import numpy
           import sklearn
@@ -83,6 +88,7 @@ jobs:
               "scikit_learn": sklearn.__version__,
               "matplotlib": matplotlib.__version__,
               "run_id": os.environ["GITHUB_RUN_ID"],
+              "trigger_event": os.environ["GITHUB_EVENT_NAME"],
           }
           Path("artifacts/provenance.json").write_text(
               json.dumps(data, indent=2, sort_keys=True) + "\n",
