@@ -16,11 +16,11 @@ import argparse
 import csv
 import json
 import math
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass, fields
 from itertools import combinations
 from pathlib import Path
 from statistics import mean, stdev
-from typing import Mapping
 
 METRICS = ("changepoint_f1_delta", "outlier_recall")
 
