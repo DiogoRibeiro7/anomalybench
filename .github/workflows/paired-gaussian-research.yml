@@ -12,12 +12,12 @@ on:
       repetitions:
         description: Independent Monte Carlo repetitions per grid scenario
         required: true
-        default: "3"
+        default: "30"
         type: string
       segment_length:
         description: Observations per Gaussian segment
         required: true
-        default: "40"
+        default: "100"
         type: string
 
 permissions:
@@ -41,8 +41,8 @@ jobs:
           poetry run pip install git+https://github.com/DiogoRibeiro7/ChangePointLab.git@30e7e79fe59fad5759b47bc8fa748e6064063934
       - name: Validate experiment bounds
         env:
-          REPETITIONS: ${{ inputs.repetitions || '3' }}
-          SEGMENT_LENGTH: ${{ inputs.segment_length || '40' }}
+          REPETITIONS: ${{ inputs.repetitions || '30' }}
+          SEGMENT_LENGTH: ${{ inputs.segment_length || '100' }}
         run: |
           python - <<'PY'
           import os
@@ -57,8 +57,8 @@ jobs:
           PY
       - name: Run paired Gaussian sensitivity sweep
         env:
-          REPETITIONS: ${{ inputs.repetitions || '3' }}
-          SEGMENT_LENGTH: ${{ inputs.segment_length || '40' }}
+          REPETITIONS: ${{ inputs.repetitions || '30' }}
+          SEGMENT_LENGTH: ${{ inputs.segment_length || '100' }}
         run: |
           mkdir -p artifacts
           poetry run python scripts/paired_gaussian_sensitivity_grid.py \
@@ -68,6 +68,12 @@ jobs:
         run: |
           poetry run python scripts/render_paired_gaussian_report.py \
             artifacts/paired-sweep.csv --output-dir artifacts/report
+      - name: Compute matched-replicate scale contrasts
+        run: |
+          poetry run python scripts/paired_gaussian_scale_contrasts.py \
+            artifacts/paired-sweep.json \
+            --output-csv artifacts/paired-scale-contrasts.csv \
+            --output-markdown artifacts/report/paired_scale_contrasts.md
       - name: Record provenance
         env:
           CHANGEPOINTLAB_COMMIT: 30e7e79fe59fad5759b47bc8fa748e6064063934

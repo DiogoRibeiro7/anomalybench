@@ -66,20 +66,28 @@ file changes**. This scoped trigger launches the first smoke-scale experiment
 after merging the workflow bootstrap PR; it does not run on ordinary source
 pushes or pull requests.
 
-For the scoped push trigger, absent `workflow_dispatch` inputs are replaced
-with explicit defaults: **3 repetitions** and **40 samples per segment**
-across the 18 scenario combinations. The generated `provenance.json` includes
-the triggering event. These defaults are a cost-limited validation run,
-**not sufficient for final scientific claims**. Repeat the workflow manually
-with more replicates for research figures after inspecting computational cost.
-The workflow caps repetitions at 100 and segment length at 1000, and has a
-45-minute job timeout.
+The initial smoke run succeeded on [7 December 2026](https://github.com/DiogoRibeiro7/anomalybench/actions/runs/47947017426)
+with 3 repetitions and 40 samples per segment. See the
+[first-run scientific audit](research/paired_gaussian_smoke_2026_12_07.md)
+for recorded results, provenance and limitations.
+
+For subsequent workflow-file changes, absent `workflow_dispatch` inputs are
+replaced with defaults of **30 repetitions** and **100 samples per segment**
+across the same 18 scenarios. The workflow retains a 45-minute timeout, a
+maximum of 100 repetitions and a maximum segment length of 1000.
+The generated `provenance.json` records the triggering event. This larger
+run improves effective sample counts, but remains exploratory rather than
+publication-ready evidence.
 
 The uploaded artifact includes:
 
 - `paired-sweep.json`: all parameters and replicate-level measurements
 - `paired-sweep.csv`: scenario-level means and standard errors
+- `paired-scale-contrasts.csv`: matched high-minus-low outlier-scale effects
+  with effective sample counts and standard errors of paired differences
 - `report/report.md`: a generated numerical summary with undefined values as NA
+- `report/paired_scale_contrasts.md`: paired comparisons with missing recall
+  retained as NA instead of zero
 - `report/changepoint_f1_delta.svg`: contamination effect on PELT boundary F1
 - `report/outlier_recall.svg`: recall of selected injected impulses
 - `provenance.json`: exact commits, package versions and GitHub run identifier
@@ -90,7 +98,7 @@ To generate plots from an existing sweep without re-running simulation:
 poetry run python scripts/render_paired_gaussian_report.py paired-sweep.csv --output-dir paired-report
 ```
 
-The report is descriptive. Monte Carlo standard errors are not confidence
+The reports are descriptive. Monte Carlo standard errors are not confidence
 intervals. Lines share random streams across scenarios, so comparisons
 between lines must not be interpreted as statistically independent. Empty
 cells are not zero-valued measurements.
