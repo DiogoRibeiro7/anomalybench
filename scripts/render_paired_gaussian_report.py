@@ -34,7 +34,9 @@ def load_summary_rows(path: Path) -> list[Row]:
 
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
-        if reader.fieldnames is None or any(k not in reader.fieldnames for k in REQUIRED):
+        if reader.fieldnames is None or any(
+            key not in reader.fieldnames for key in REQUIRED
+        ):
             raise ValueError(f"{path} lacks required paired-sweep columns")
         records: list[Row] = []
         for index, record in enumerate(reader, 2):
@@ -44,7 +46,9 @@ def load_summary_rows(path: Path) -> list[Row]:
                     raise ValueError(f"unrecognised extra fields on CSV line {index}")
                 if raw is None or raw.strip() == "":
                     if key in REQUIRED[:3]:
-                        raise ValueError(f"missing scenario coordinate {key} at {index}")
+                        raise ValueError(
+                            f"missing scenario coordinate {key} at {index}"
+                        )
                     row[key] = None
                 else:
                     try:
@@ -68,7 +72,9 @@ def load_summary_rows(path: Path) -> list[Row]:
     if len(set(coordinates)) != len(coordinates):
         raise ValueError("paired-sweep CSV contains duplicate scenario coordinates")
     for row in records:
-        for key in ("mean_shift", "contamination_probability", "outlier_standard_deviation"):
+        for key in (
+            "mean_shift", "contamination_probability", "outlier_standard_deviation"
+        ):
             if row[key] is None or row[key] <= 0:
                 raise ValueError(f"{key} must be positive")
         if row["contamination_probability"] >= 1:
@@ -85,7 +91,8 @@ def render_markdown(rows: list[Row]) -> str:
         "errors, not confidence intervals. The same seeded simulation streams",
         "are reused across scenarios; cells are correlated.",
         "",
-        "| Mean shift | Contamination | Outlier scale | Δ changepoint F1 (MC SE) | Outlier recall (MC SE) |",
+        "| Mean shift | Contamination | Outlier scale | "
+        "Δ changepoint F1 (MC SE) | Outlier recall (MC SE) |",
         "|---:|---:|---:|---:|---:|",
     ]
 
