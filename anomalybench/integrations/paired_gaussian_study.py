@@ -69,7 +69,9 @@ def _outlier_precision_recall(
     return precision, recall
 
 
-def _summarize(replicates: tuple[PairedReplicate, ...]) -> dict[str, dict[str, int | float | None]]:
+def _summarize(
+    replicates: tuple[PairedReplicate, ...],
+) -> dict[str, dict[str, int | float | None]]:
     """Calculate macro means and Monte Carlo standard errors per metric.
 
     None values are excluded, never replaced with zero. One available value
@@ -91,7 +93,9 @@ def _summarize(replicates: tuple[PairedReplicate, ...]) -> dict[str, dict[str, i
     result: dict[str, dict[str, int | float | None]] = {}
     for key in columns:
         values = [getattr(row, key) for row in replicates]
-        array = np.asarray([value for value in values if value is not None], dtype=float)
+        array = np.asarray(
+            [value for value in values if value is not None], dtype=float
+        )
         result[key] = {
             "n": int(len(array)),
             "mean": float(np.mean(array)) if len(array) else None,
@@ -193,7 +197,8 @@ def run_paired_gaussian_study(
     from anomalybench.analytics.detectors.classical import IsolationForestDetector
 
     records: list[PairedReplicate] = []
-    for index, child in enumerate(np.random.SeedSequence(int(seed)).spawn(int(repetitions))):
+    streams = np.random.SeedSequence(int(seed)).spawn(int(repetitions))
+    for index, child in enumerate(streams):
         simulation_seed, contamination_seed, anomaly_seed, training_seed = (
             int(v) for v in child.generate_state(4, dtype=np.uint32)
         )
@@ -269,7 +274,9 @@ def run_paired_gaussian_study(
                 outlier_precision=precision,
                 outlier_recall=recall,
                 injected_count=int(np.count_nonzero(contaminated.outlier_mask)),
-                boundary_adjacent_alerts=int(np.count_nonzero(partition.boundary_adjacent)),
+                boundary_adjacent_alerts=int(
+                    np.count_nonzero(partition.boundary_adjacent)
+                ),
                 isolated_alerts=int(np.count_nonzero(partition.isolated)),
                 persistent_alerts=int(np.count_nonzero(partition.persistent)),
             )
