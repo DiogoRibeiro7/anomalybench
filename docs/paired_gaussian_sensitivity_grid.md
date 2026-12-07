@@ -59,18 +59,21 @@ datasets, and report paired scenario contrasts with appropriate intervals.
 
 ## Measured-result reports and CI artifacts
 
-The research workflow `Paired Gaussian Research Artifacts` is manual
-(`workflow_dispatch`), not part of the standard PR test pipeline.
-After merging the workflow into `main`, open **Actions → Paired Gaussian
-Research Artifacts → Run workflow** and specify the desired number of
-replicates and samples per segment.
+The `Paired Gaussian Research Artifacts` workflow supports a manual
+`workflow_dispatch` from **Actions → Paired Gaussian Research Artifacts →
+Run workflow**. It also triggers on a `main` push **only if its own workflow
+file changes**. This scoped trigger launches the first smoke-scale experiment
+after merging the workflow bootstrap PR; it does not run on ordinary source
+pushes or pull requests.
 
-The default automated run uses **3 repetitions** and **40 samples per
-segment** across the 18 default scenario combinations. This is a
-cost-limited smoke-scale experiment, **not sufficient for final scientific
-claims**. For research figures, select more repetitions after inspecting
-the computational cost. The workflow caps repetitions at 100 and segment
-length at 1000, and has a 45-minute job timeout.
+For the scoped push trigger, absent `workflow_dispatch` inputs are replaced
+with explicit defaults: **3 repetitions** and **40 samples per segment**
+across the 18 scenario combinations. The generated `provenance.json` includes
+the triggering event. These defaults are a cost-limited validation run,
+**not sufficient for final scientific claims**. Repeat the workflow manually
+with more replicates for research figures after inspecting computational cost.
+The workflow caps repetitions at 100 and segment length at 1000, and has a
+45-minute job timeout.
 
 The uploaded artifact includes:
 
