@@ -22,12 +22,14 @@ from itertools import combinations
 from pathlib import Path
 from statistics import mean, stdev
 
+from scipy.stats import t
+
 METRICS = ("changepoint_f1_delta", "outlier_recall")
 
 
 @dataclass(frozen=True)
 class ScaleContrast:
-    """A paired high-minus-low scale difference at a fixed data regime."""
+    """Matched difference with unadjusted two-sided Student-t intervals."""
 
     mean_shift: float
     contamination_probability: float
@@ -37,6 +39,8 @@ class ScaleContrast:
     n: int
     mean_difference: float | None
     mc_standard_error: float | None
+    ci_95_lower: float | None
+    ci_95_upper: float | None
 
 
 def _object(value: object, label: str) -> Mapping[str, object]:
@@ -118,7 +122,9 @@ def calculate_scale_contrasts(payload: Mapping[str, object]) -> list[ScaleContra
     Replicate indices must align, and uncontaminated F1 and injected-point
     counts must agree across scales. Undefined point recall is omitted *in
     matched pairs*, never filled with zero. Monte Carlo standard errors use
-    the sample standard deviation of replicate-level differences.
+    the sample standard deviation of replicate-level differences. Two-sided
+    95% Student-t intervals use replicate-level differences and require n >= 2.
+    Intervals are marginal and unadjusted for the exploratory comparisons.
     """
     seed = _replicate_index(payload.get("seed"))
     repetitions = _replicate_index(payload.get("repetitions"))
@@ -183,6 +189,24 @@ def calculate_scale_contrasts(payload: Mapping[str, object]) -> list[ScaleContra
                             if n > 1
                             else None
                         ),
+                        ci_95_lower=(
+                            float(
+                                mean(differences)
+                                - t.ppf(0.975, df=n - 1)
+                                * stdev(differences) / math.sqrt(n)
+                            )
+                            if n > 1
+                            else None
+                        ),
+                        ci_95_upper=(
+                            float(
+                                mean(differences)
+                                + t.ppf(0.975, df=n - 1)
+                                * stdev(differences) / math.sqrt(n)
+                            )
+                            if n > 1
+                            else None
+                        ),
                     )
                 )
     return contrasts
@@ -196,10 +220,11 @@ def render_markdown(contrasts: list[ScaleContrast]) -> str:
         "Each value is the mean of within-replicate (higher scale - lower scale)",
         "differences at a fixed mean shift and contamination probability.",
         "Monte Carlo standard errors use the paired differences, not",
-        "independent scenario means; they are not confidence intervals.",
+        "independent scenario means. CI95 is a two-sided Student-t interval",
+        "over paired replicate differences, unadjusted for multiple comparisons.",
         "",
-        "| Shift | Rate | Scales (low → high) | Metric | Paired n | Mean Δ | MC SE |",
-        "|---:|---:|---:|---|---:|---:|---:|",
+        "| Shift | Rate | Scales | Metric | n | Mean Δ | MC SE | 95% CI |",
+        "|---:|---:|---:|---|---:|---:|---:|---:|",
     ]
 
     def fmt(number: float | None) -> str:
@@ -210,7 +235,8 @@ def render_markdown(contrasts: list[ScaleContrast]) -> str:
             f"| {item.mean_shift:g} | {item.contamination_probability:g} | "
             f"{item.lower_scale:g} → {item.higher_scale:g} | "
             f"{item.metric} | {item.n} | {fmt(item.mean_difference)} | "
-            f"{fmt(item.mc_standard_error)} |"
+            f"{fmt(item.mc_standard_error)} | "
+            f"[{fmt(item.ci_95_lower)}, {fmt(item.ci_95_upper)}] |"
         )
     header += [
         "",
@@ -218,7 +244,9 @@ def render_markdown(contrasts: list[ScaleContrast]) -> str:
         "reduces boundary recovery in this fixed PELT configuration.",
         "Recall refers to selected injected points, not to regime changes.",
         "Undefined recall is omitted only in matched pairs and never set to zero.",
-        "The study is exploratory and does not claim statistical significance.",
+        "Intervals are marginal, rely on replicate-level normal approximation,",
+        "and are not corrected for nine scenario comparisons per metric.",
+        "The study is exploratory; no generalisation is claimed."
         "",
     ]
     return "\n".join(header)

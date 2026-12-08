@@ -66,7 +66,7 @@ file changes**. This scoped trigger launches the first smoke-scale experiment
 after merging the workflow bootstrap PR; it does not run on ordinary source
 pushes or pull requests.
 
-The initial smoke run succeeded on [7 December 2026](https://github.com/DiogoRibeiro7/anomalybench/actions/runs/47947017426)
+The 30-replicate run also succeeded: see the\n[8 December 2026 results audit](research/paired_gaussian_results_2026_12_08.md)\nfor matched estimates, unadjusted intervals, effective sample counts,\nprovenance and scientific limitations. The initial smoke run succeeded on [7 December 2026](https://github.com/DiogoRibeiro7/anomalybench/actions/runs/47947017426)
 with 3 repetitions and 40 samples per segment. See the
 [first-run scientific audit](research/paired_gaussian_smoke_2026_12_07.md)
 for recorded results, provenance and limitations.
@@ -84,7 +84,7 @@ The uploaded artifact includes:
 - `paired-sweep.json`: all parameters and replicate-level measurements
 - `paired-sweep.csv`: scenario-level means and standard errors
 - `paired-scale-contrasts.csv`: matched high-minus-low outlier-scale effects
-  with effective sample counts and standard errors of paired differences
+  with effective sample counts, paired Monte Carlo standard errors and\n  marginal unadjusted 95% Student-t intervals
 - `report/report.md`: a generated numerical summary with undefined values as NA
 - `report/paired_scale_contrasts.md`: paired comparisons with missing recall
   retained as NA instead of zero

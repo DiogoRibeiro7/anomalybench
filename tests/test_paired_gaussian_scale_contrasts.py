@@ -72,12 +72,17 @@ def test_paired_contrast_uses_replicate_differences() -> None:
     assert f1.n == 2
     assert f1.mean_difference == pytest.approx(-0.3)
     assert f1.mc_standard_error == pytest.approx(0.1)
+    assert f1.ci_95_lower == pytest.approx(-1.570620473)
+    assert f1.ci_95_upper == pytest.approx(0.970620473)
     assert recall.metric == "outlier_recall"
     assert recall.n == 1
     assert recall.mean_difference == pytest.approx(0.3)
     assert recall.mc_standard_error is None
+    assert recall.ci_95_lower is None
+    assert recall.ci_95_upper is None
     markdown = render_markdown(result)
-    assert "not confidence intervals" in markdown
+    assert "Student-t interval" in markdown
+    assert "multiple comparisons" in markdown
     assert "NA" in markdown
 
 
@@ -92,6 +97,8 @@ def test_recall_undefined_in_both_replicates() -> None:
     result = calculate_scale_contrasts(payload)
     assert result[1].n == 0
     assert result[1].mean_difference is None
+    assert result[1].ci_95_lower is None
+    assert result[1].ci_95_upper is None
 
 
 @pytest.mark.parametrize(
@@ -135,6 +142,8 @@ def test_cli_exports_csv_and_markdown(
     assert len(rows) == 2
     assert rows[0]["metric"] == "changepoint_f1_delta"
     assert float(rows[0]["mean_difference"]) == pytest.approx(-0.3)
+    assert float(rows[0]["ci_95_lower"]) == pytest.approx(-1.570620473)
+    assert float(rows[0]["ci_95_upper"]) == pytest.approx(0.970620473)
     assert "Paired outlier-scale contrasts" in report_path.read_text(
         encoding="utf-8"
     )
