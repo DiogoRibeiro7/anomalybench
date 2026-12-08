@@ -59,7 +59,7 @@ After run #3 completes, download the `paired-sweep.json` from both
 workflow artifacts and compute independent-seed pooled estimates:
 
 ```bash
-python scripts/pool_paired_gaussian_replications.py \
+python -m scripts.pool_paired_gaussian_replications \
   first-run/paired-sweep.json second-run/paired-sweep.json \
   --output-prefix replication-contrasts
 ```
