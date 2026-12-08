@@ -122,7 +122,9 @@ def calculate_scale_contrasts(payload: Mapping[str, object]) -> list[ScaleContra
     Replicate indices must align, and uncontaminated F1 and injected-point
     counts must agree across scales. Undefined point recall is omitted *in
     matched pairs*, never filled with zero. Monte Carlo standard errors use
-    the sample standard deviation of replicate-level differences. Two-sided\n    95% Student-t intervals use replicate-level differences and require n >= 2.\n    Intervals are marginal and unadjusted for the exploratory comparisons.
+    the sample standard deviation of replicate-level differences. Two-sided
+    95% Student-t intervals use replicate-level differences and require n >= 2.
+    Intervals are marginal and unadjusted for the exploratory comparisons.
     """
     seed = _replicate_index(payload.get("seed"))
     repetitions = _replicate_index(payload.get("repetitions"))
@@ -218,7 +220,8 @@ def render_markdown(contrasts: list[ScaleContrast]) -> str:
         "Each value is the mean of within-replicate (higher scale - lower scale)",
         "differences at a fixed mean shift and contamination probability.",
         "Monte Carlo standard errors use the paired differences, not",
-        "independent scenario means. CI95 is a two-sided Student-t interval",\n        "over paired replicate differences, unadjusted for multiple comparisons.",
+        "independent scenario means. CI95 is a two-sided Student-t interval",
+        "over paired replicate differences, unadjusted for multiple comparisons.",
         "",
         "| Shift | Rate | Scales | Metric | n | Mean Δ | MC SE | 95% CI |",
         "|---:|---:|---:|---|---:|---:|---:|---:|",
