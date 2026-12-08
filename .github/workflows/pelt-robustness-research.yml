@@ -1,0 +1,104 @@
+name: PELT Robustness Research Artifacts
+
+# Bootstrap a bounded experiment on merge; ordinary source pushes are excluded.
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pelt-robustness-research.yml
+  workflow_dispatch:
+    inputs:
+      repetitions:
+        description: Independent replicates per robustness cell
+        required: true
+        default: "20"
+        type: string
+      segment_length:
+        description: Observations per Gaussian segment
+        required: true
+        default: "60"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python and Poetry
+        uses: DiogoRibeiro7/git-actions-collection/.github/actions/setup-poetry@v1
+        with:
+          python-version: "3.12"
+          install-deps: "false"
+      - name: Validate bounded experiment inputs
+        env:
+          REPETITIONS: \${{ inputs.repetitions || '20' }}
+          SEGMENT_LENGTH: \${{ inputs.segment_length || '60' }}
+        run: |
+          python - <<'PY'
+          import os
+          bounds = {"REPETITIONS": (1, 100), "SEGMENT_LENGTH": (10, 300)}
+          for name, (lower, upper) in bounds.items():
+              raw = os.environ[name]
+              if not raw.isascii() or not raw.isdecimal():
+                  raise SystemExit(f"{name} must be a positive decimal integer")
+              value = int(raw)
+              if not lower <= value <= upper:
+                  raise SystemExit(f"{name} must be within [{lower}, {upper}]")
+          PY
+      - name: Install AnomalyBench and pinned ChangePointLab
+        run: |
+          poetry install --no-interaction
+          poetry run pip install git+https://github.com/DiogoRibeiro7/ChangePointLab.git@30e7e79fe59fad5759b47bc8fa748e6064063934
+      - name: Verify actual two-package contract and negative control
+        run: poetry run pytest -q tests/test_pelt_robustness.py
+      - name: Run PELT robustness grid
+        env:
+          REPETITIONS: \${{ inputs.repetitions || '20' }}
+          SEGMENT_LENGTH: \${{ inputs.segment_length || '60' }}
+        run: |
+          mkdir -p artifacts
+          poetry run python scripts/pelt_robustness_study.py \
+            --repetitions "$REPETITIONS" --segment-length "$SEGMENT_LENGTH" \
+            --seed 42 --output-prefix artifacts/pelt-robustness
+      - name: Record reproducibility metadata
+        env:
+          CHANGEPOINTLAB_COMMIT: 30e7e79fe59fad5759b47bc8fa748e6064063934
+        run: |
+          poetry run python - <<'PY'
+          import json
+          import os
+          import platform
+          from pathlib import Path
+          import numpy
+          import scipy
+          study = json.loads(
+              Path("artifacts/pelt-robustness.json").read_text(encoding="utf-8")
+          )
+          provenance = {
+              "anomalybench_commit": os.environ["GITHUB_SHA"],
+              "changepointlab_commit": os.environ["CHANGEPOINTLAB_COMMIT"],
+              "python": platform.python_version(),
+              "numpy": numpy.__version__,
+              "scipy": scipy.__version__,
+              "run_id": os.environ["GITHUB_RUN_ID"],
+              "trigger_event": os.environ["GITHUB_EVENT_NAME"],
+              "study_seed": study["seed"],
+              "study_config": study["config"],
+          }
+          Path("artifacts/provenance.json").write_text(
+              json.dumps(provenance, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          PY
+      - name: Upload experiment artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pelt-robustness-\${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 30
