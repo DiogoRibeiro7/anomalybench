@@ -206,12 +206,12 @@ def test_paired_grid_contract_with_stubbed_optional_dependency(
         assert len(reference) == 1
         return SimpleNamespace(f1=float(np.array_equal(indices, reference)))
 
-    module.PELT = FakePELT  # type: ignore[attr-defined]
-    module.simulate_gaussian_ar1_segments = generate  # type: ignore[attr-defined]
-    module.contaminate_gaussian_sample = inject  # type: ignore[attr-defined]
-    module.score_changepoints = score  # type: ignore[attr-defined]
-    pelt_module.NormalMeanKnownVar = FakeCost  # type: ignore[attr-defined]
-    pelt_module.NormalMeanVarUnknown = FakeCost  # type: ignore[attr-defined]
+    setattr(module, "PELT", FakePELT)
+    setattr(module, "simulate_gaussian_ar1_segments", generate)
+    setattr(module, "contaminate_gaussian_sample", inject)
+    setattr(module, "score_changepoints", score)
+    setattr(pelt_module, "NormalMeanKnownVar", FakeCost)
+    setattr(pelt_module, "NormalMeanVarUnknown", FakeCost)
     monkeypatch.setitem(sys.modules, "changepoint_lab", module)
     monkeypatch.setitem(
         sys.modules, "changepoint_lab.algorithms.optimization.pelt", pelt_module
