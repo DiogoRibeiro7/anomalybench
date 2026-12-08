@@ -336,7 +336,7 @@ def run_pelt_robustness_study(
             "mean_shift": shifts[0],
             "autocorrelations": list(coefficients),
             "penalties": list(penalty_axis),
-            "cost_models": list(cost_models),
+            "cost_models": [str(model) for model in cost_models],
             "contamination_probability": rates[0],
             "outlier_standard_deviation": scales[0],
             "tolerance": tolerance,
