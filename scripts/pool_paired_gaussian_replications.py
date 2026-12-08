@@ -7,7 +7,7 @@ seeds, per-contrast means and sample variances can be pooled by replicate
 count without treating correlated *grid cells* as independent replicates.
 
 Usage:
-    python scripts/pool_paired_gaussian_replications.py first/paired-sweep.json \
+    python -m scripts.pool_paired_gaussian_replications first/paired-sweep.json \
         second/paired-sweep.json --output-prefix combined
 """
 
