@@ -123,7 +123,7 @@ scenario grids and paired replicate consistency, then combines matched
 outlier-scale contrasts using pooled sample sums of squares:
 
 ```bash
-python scripts/pool_paired_gaussian_replications.py \
+python -m scripts.pool_paired_gaussian_replications \
   seed42/paired-sweep.json seed20261208/paired-sweep.json \
   --output-prefix replication-contrasts
 ```
