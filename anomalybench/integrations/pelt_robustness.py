@@ -46,7 +46,7 @@ class PeltRobustnessCell:
     f1_delta_ci95_low: float | None
     f1_delta_ci95_high: float | None
     mean_injected_outliers: float
-    mean_spurious_changepoint_change: float
+    mean_detected_changepoint_count_change: float
 
 
 @dataclass(frozen=True)
@@ -162,7 +162,7 @@ def _cell(
         mean_injected_outliers=float(
             np.mean([item.injected_outlier_count for item in replicates])
         ),
-        mean_spurious_changepoint_change=float(
+        mean_detected_changepoint_count_change=float(
             np.mean(
                 [
                     item.contaminated_changepoint_count - item.clean_changepoint_count
