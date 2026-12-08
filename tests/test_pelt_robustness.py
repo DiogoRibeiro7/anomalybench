@@ -206,12 +206,22 @@ def test_paired_grid_contract_with_stubbed_optional_dependency(
         assert len(reference) == 1
         return SimpleNamespace(f1=float(np.array_equal(indices, reference)))
 
-    setattr(module, "PELT", FakePELT)
-    setattr(module, "simulate_gaussian_ar1_segments", generate)
-    setattr(module, "contaminate_gaussian_sample", inject)
-    setattr(module, "score_changepoints", score)
-    setattr(pelt_module, "NormalMeanKnownVar", FakeCost)
-    setattr(pelt_module, "NormalMeanVarUnknown", FakeCost)
+    # ModuleType exposes a mutable symbol dictionary for test doubles.
+    # This avoids both dynamic attribute typing warnings and B010 linting.
+    module.__dict__.update(
+        {
+            "PELT": FakePELT,
+            "simulate_gaussian_ar1_segments": generate,
+            "contaminate_gaussian_sample": inject,
+            "score_changepoints": score,
+        }
+    )
+    pelt_module.__dict__.update(
+        {
+            "NormalMeanKnownVar": FakeCost,
+            "NormalMeanVarUnknown": FakeCost,
+        }
+    )
     monkeypatch.setitem(sys.modules, "changepoint_lab", module)
     monkeypatch.setitem(
         sys.modules, "changepoint_lab.algorithms.optimization.pelt", pelt_module
