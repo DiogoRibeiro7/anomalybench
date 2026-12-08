@@ -17,7 +17,6 @@ from anomalybench.integrations.pelt_robustness import (
 )
 
 
-
 def render_markdown(rows: list[dict[str, int | float | str | None]]) -> str:
     """Summarize measured paired F1 effects, without inferential claims."""
     lines = [
