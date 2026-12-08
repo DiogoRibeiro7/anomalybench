@@ -153,7 +153,12 @@ def test_two_independent_runs_pool_and_serialize(
     prefix = tmp_path / "combined" / "contrasts"
     monkeypatch.setattr(
         sys, "argv",
-        ["pool_paired_gaussian_replications.py", *inputs, "--output-prefix", str(prefix)],
+        [
+            "pool_paired_gaussian_replications.py",
+            *inputs,
+            "--output-prefix",
+            str(prefix),
+        ],
     )
     main()
     with prefix.with_suffix(".csv").open(newline="", encoding="utf-8") as handle:
