@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 The format follows Keep a Changelog, and this project uses semantic versioning.
 
+## [0.7.0](https://github.com/DiogoRibeiro7/anomalybench/compare/v0.6.2...v0.7.0) (2026-12-08)
+
+
+### Added
+
+* **research:** add paired contrast intervals and audit 540-replicate results ([9222295](https://github.com/DiogoRibeiro7/anomalybench/commit/9222295604d2b94635c1b16e6003b37d0fd309ae))
+* **research:** add paired scale contrasts and a larger Monte Carlo run ([e9049d3](https://github.com/DiogoRibeiro7/anomalybench/commit/e9049d30ffa7b026cb13a0ee2b4686b885c160c4))
+* **research:** test PELT robustness across penalties, Gaussian costs and AR(1) noise ([7fd563c](https://github.com/DiogoRibeiro7/anomalybench/commit/7fd563ccc121b37fa9bebc0611d95918f36d2a34))
+
 ## [0.6.2](https://github.com/DiogoRibeiro7/anomalybench/compare/v0.6.1...v0.6.2) (2026-09-11)
 
 
