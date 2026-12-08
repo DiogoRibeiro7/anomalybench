@@ -33,7 +33,7 @@ def test_paired_mean_standard_error_and_interval() -> None:
     assert cell.f1_delta_ci95_low == pytest.approx(-1.570620473)
     assert cell.f1_delta_ci95_high == pytest.approx(0.970620473)
     assert cell.mean_injected_outliers == pytest.approx(5.5)
-    assert cell.mean_spurious_changepoint_change == pytest.approx(1.5)
+    assert cell.mean_detected_changepoint_count_change == pytest.approx(1.5)
 
 
 def test_single_replicate_has_no_interval() -> None:
