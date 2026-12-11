@@ -1,6 +1,6 @@
 name: Paired Gaussian Research Artifacts
 
-# A workflow-only push triggers one bounded smoke run after this PR merges.
+# A workflow-only push triggers a bounded, independently seeded replication.
 # Ordinary source changes and PRs do not trigger this research job.
 on:
   push:
@@ -9,6 +9,11 @@ on:
       - .github/workflows/paired-gaussian-research.yml
   workflow_dispatch:
     inputs:
+      seed:
+        description: Master seed for independently spawned Monte Carlo replicates
+        required: true
+        default: "20261208"
+        type: string
       repetitions:
         description: Independent Monte Carlo repetitions per grid scenario
         required: true
@@ -41,29 +46,35 @@ jobs:
           poetry run pip install git+https://github.com/DiogoRibeiro7/ChangePointLab.git@30e7e79fe59fad5759b47bc8fa748e6064063934
       - name: Validate experiment bounds
         env:
+          SEED: ${{ inputs.seed || '20261208' }}
           REPETITIONS: ${{ inputs.repetitions || '30' }}
           SEGMENT_LENGTH: ${{ inputs.segment_length || '100' }}
         run: |
           python - <<'PY'
           import os
-          values = {"repetitions": (1, 100), "segment_length": (10, 1000)}
+          values = {
+              "seed": (0, 4294967295),
+              "repetitions": (1, 100),
+              "segment_length": (10, 1000),
+          }
           for key, (low, high) in values.items():
               raw = os.environ[key.upper()]
               if not raw.isascii() or not raw.isdecimal():
-                  raise SystemExit(f"{key} must be a positive decimal integer")
+                  raise SystemExit(f"{key} must be a decimal integer")
               value = int(raw)
               if not low <= value <= high:
                   raise SystemExit(f"{key} must be between {low} and {high}")
           PY
       - name: Run paired Gaussian sensitivity sweep
         env:
+          SEED: ${{ inputs.seed || '20261208' }}
           REPETITIONS: ${{ inputs.repetitions || '30' }}
           SEGMENT_LENGTH: ${{ inputs.segment_length || '100' }}
         run: |
           mkdir -p artifacts
           poetry run python scripts/paired_gaussian_sensitivity_grid.py \
             --repetitions "$REPETITIONS" --segment-length "$SEGMENT_LENGTH" \
-            --seed 42 --output-prefix artifacts/paired-sweep
+            --seed "$SEED" --output-prefix artifacts/paired-sweep
       - name: Render measured report and figures
         run: |
           poetry run python scripts/render_paired_gaussian_report.py \
@@ -76,6 +87,7 @@ jobs:
             --output-markdown artifacts/report/paired_scale_contrasts.md
       - name: Record provenance
         env:
+          SEED: ${{ inputs.seed || '20261208' }}
           CHANGEPOINTLAB_COMMIT: 30e7e79fe59fad5759b47bc8fa748e6064063934
         run: |
           poetry run python - <<'PY'
@@ -93,6 +105,7 @@ jobs:
               "numpy": numpy.__version__,
               "scikit_learn": sklearn.__version__,
               "matplotlib": matplotlib.__version__,
+              "seed": int(os.environ["SEED"]),
               "run_id": os.environ["GITHUB_RUN_ID"],
               "trigger_event": os.environ["GITHUB_EVENT_NAME"],
           }
