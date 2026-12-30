@@ -59,6 +59,27 @@ def test_isolation_forest_detector_comprehensive() -> None:
         IsolationForestDetector().fit(train_array, invalid_param=True)
 
 
+def test_isolation_forest_fit_is_quiet_by_default(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    data = np.arange(8).reshape(-1, 1)
+    detector = IsolationForestDetector().fit(data, n_estimators=4, random_state=0)
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == ""
+    assert detector.model.verbose == 0
+
+
+@pytest.mark.parametrize("verbose", [0, 2])
+def test_isolation_forest_fit_forwards_verbose(verbose: int) -> None:
+    data = np.arange(8).reshape(-1, 1)
+    detector = IsolationForestDetector().fit(
+        data, n_estimators=4, random_state=0, verbose=verbose
+    )
+    assert detector.model.verbose == verbose
+
+
 def test_hbos_detector_comprehensive() -> None:
     rng = np.random.default_rng(7)
     train_df = pd.DataFrame(rng.normal(size=(60, 3)), columns=list("xyz"))
