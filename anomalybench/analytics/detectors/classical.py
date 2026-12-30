@@ -82,6 +82,8 @@ class IsolationForestDetector(BaseDetector):
     def fit(self, data: FrameOrArray, **params: Any) -> IsolationForestDetector:
         """Fit the isolation forest model to the provided data.
 
+        Progress output is off by default. Pass ``verbose=1`` to enable it.
+
         Args:
             data (pandas.DataFrame or numpy.ndarray): A 2D array-like object
                 containing the training observations, shaped ``(n_samples,
@@ -97,7 +99,7 @@ class IsolationForestDetector(BaseDetector):
             >>> detector.fit(X_train, n_estimators=200)
             IsolationForestDetector(...)
         """
-        self.model = IsolationForest(verbose=1, **params)
+        self.model = IsolationForest(**params)
         X = data.values if isinstance(data, pd.DataFrame) else data
         self.model.fit(X)
         return self
